@@ -22,7 +22,7 @@ $result = mysqli_query($conn, $sql);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Manage Events | EventHub Admin</title>
+<title>Manage Events SmartEvents</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <style>
@@ -31,7 +31,7 @@ $result = mysqli_query($conn, $sql);
     margin:0;
     padding:0;
     box-sizing:border-box;
-    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    font-family:'calibri',sans-serif;
 }
 
 body{
@@ -39,42 +39,59 @@ body{
     color:#333;
 }
 
-header{
-    background:#1E3A8A;
-    color:white;
+.admin-layout{
     display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:18px 70px;
+    min-height:100vh;
+}
+
+.sidebar{
+    width:250px;
+    flex-shrink:0;
+    background:linear-gradient(180deg,#1E3A8A,#0f172a);
+    color:white;
+    padding:24px 16px;
     position:sticky;
     top:0;
-    z-index:1000;
+    height:100vh;
 }
 
-.logo{
-    font-size:26px;
-    font-weight:bold;
+.sidebar-brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:18px;
+    font-weight:700;
+    padding:6px 8px;
+    margin-bottom:26px;
 }
 
-.logo i{
-    margin-right:10px;
-}
-
-nav a{
-    color:white;
+.sidebar nav a{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    color:#cbd5f5;
+    padding:12px;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:500;
+    margin-bottom:4px;
     text-decoration:none;
-    margin-left:22px;
-    font-size:15px;
 }
 
-nav a:hover{
-    color:#FFD700;
+.sidebar nav a:hover{
+    background:rgba(255,255,255,.08);
+    color:white;
 }
 
-.wrapper{
-    width:90%;
-    max-width:1200px;
-    margin:40px auto;
+.sidebar nav a.active{
+    background:white;
+    color:#1E3A8A;
+    font-weight:700;
+}
+
+.main-content{
+    flex:1;
+    padding:36px 44px;
 }
 
 .page-header{
@@ -135,6 +152,16 @@ th{
     text-transform:uppercase;
 }
 
+/* Thumbnail - object-fit:cover keeps every image a clean, consistent square
+   regardless of the original photo's shape */
+.thumb{
+    width:50px;
+    height:50px;
+    object-fit:cover;
+    border-radius:8px;
+    display:block;
+}
+
 .badge{
     padding:5px 12px;
     border-radius:20px;
@@ -165,80 +192,100 @@ th{
     padding:40px;
 }
 
+{
+.admin-layout{
+    flex-direction:column;
+}
+.sidebar{
+    width:100%;
+    height:auto;
+    position:static;
+}
+}
+
 </style>
 </head>
 <body>
 
-<header>
-    <div class="logo"><i class="fa-solid fa-user-shield"></i> EventHub Admin</div>
-    <nav>
-        <a href="Admindashboard.php">Dashboard</a>
-        <a href="Adminevents.php">Events</a>
-        <a href="Adminregistrations.php">Registrations</a>
-        <a href="Adminlogout.php">Logout</a>
-    </nav>
-</header>
+<div class="admin-layout">
 
-<div class="wrapper">
+    <div class="sidebar">
+        <div class="sidebar-brand">
+           <i class="fa-solid fa-user-shield">
 
-    <div class="page-header">
-        <h1>Manage Events</h1>
-        <a href="Addevent.php" class="add-btn"><i class="fa-solid fa-plus"></i> Add Event</a>
+            </i>  Admin</div>
+        <nav>
+            <a href="admindashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+            <a href="Adminevents.php" class="active"><i class="fa-solid fa-calendar-days"></i> Events</a>
+            <a href="Adminregistrations.php"><i class="fa-solid fa-clipboard-list"></i> Registrations</a>
+            <a href="Adminlogout.php"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+        </nav>
     </div>
 
-    <?php if (isset($_GET['added'])): ?>
-        <div class="alert success">Event added successfully.</div>
-    <?php endif; ?>
+    <div class="main-content">
 
-    <?php if (isset($_GET['updated'])): ?>
-        <div class="alert success">Event updated successfully.</div>
-    <?php endif; ?>
+        <div class="page-header">
+            <h1>Manage Events</h1>
+            <a href="addevent.php" class="add-btn"><i class="fa-solid fa-plus"></i> Add Event</a>
+        </div>
 
-    <?php if (isset($_GET['deleted'])): ?>
-        <div class="alert success">Event deleted successfully.</div>
-    <?php endif; ?>
-
-    <div class="panel">
-
-        <?php if (mysqli_num_rows($result) === 0): ?>
-
-            <div class="empty">No events yet. Click "Add Event" to create your first one.</div>
-
-        <?php else: ?>
-
-            <table>
-                <tr>
-                    <th>Event Name</th>
-                    <th>Date & Time</th>
-                    <th>Venue</th>
-                    <th>Registered</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-
-                <?php while ($row = mysqli_fetch_assoc($result)): ?>
-                <?php $is_upcoming = strtotime($row['event_date']) >= strtotime(date('Y-m-d')); ?>
-                <tr>
-                    <td><strong><?php echo htmlspecialchars($row['event_name']); ?></strong></td>
-                    <td><?php echo date("M j, Y", strtotime($row['event_date'])); ?> &middot; <?php echo date("g:i A", strtotime($row['event_time'])); ?></td>
-                    <td><?php echo htmlspecialchars($row['venue']); ?></td>
-                    <td><?php echo $row['registered_count']; ?> / <?php echo $row['capacity']; ?></td>
-                    <td>
-                        <?php if ($is_upcoming): ?>
-                            <span class="badge upcoming">Upcoming</span>
-                        <?php else: ?>
-                            <span class="badge past">Past</span>
-                        <?php endif; ?>
-                    </td>
-                    <td class="action-icons">
-                        <a href="Editevent.php?id=<?php echo $row['id']; ?>" class="edit" title="Edit"><i class="fa-solid fa-pen"></i></a>
-                        <a href="deleteevent.php?id=<?php echo $row['id']; ?>" class="delete" title="Delete" onclick="return confirm('Delete this event? This will also remove its registrations.');"><i class="fa-solid fa-trash"></i></a>
-                    </td>
-                </tr>
-                <?php endwhile; ?>
-            </table>
-
+        <?php if (isset($_GET['added'])): ?>
+            <div class="alert success">Event added successfully.</div>
         <?php endif; ?>
+
+        <?php if (isset($_GET['updated'])): ?>
+            <div class="alert success">Event updated successfully.</div>
+        <?php endif; ?>
+
+        <?php if (isset($_GET['deleted'])): ?>
+            <div class="alert success">Event deleted successfully.</div>
+        <?php endif; ?>
+
+        <div class="panel">
+
+            <?php if (mysqli_num_rows($result) === 0): ?>
+
+                <div class="empty">No events yet. Click "Add Event" to create your first one.</div>
+
+            <?php else: ?>
+
+                <table>
+                    <tr>
+                        <th>Image</th>
+                        <th>Event Name</th>
+                        <th>Date & Time</th>
+                        <th>Venue</th>
+                        <th>Registered</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+
+                    <?php while ($row = mysqli_fetch_assoc($result)): ?>
+                    <?php $is_upcoming = strtotime($row['event_date']) >= strtotime(date('Y-m-d')); ?>
+                    <tr>
+                        <td><img src="<?php echo htmlspecialchars($row['image_url']); ?>" class="thumb" alt=""></td>
+                        <td><strong><?php echo htmlspecialchars($row['event_name']); ?></strong></td>
+                        <td><?php echo date("M j, Y", strtotime($row['event_date'])); ?> &middot; <?php echo date("g:i A", strtotime($row['event_time'])); ?></td>
+                        <td><?php echo htmlspecialchars($row['venue']); ?></td>
+                        <td><?php echo $row['registered_count']; ?> / <?php echo $row['capacity']; ?></td>
+                        <td>
+                            <?php if ($is_upcoming): ?>
+                                <span class="badge upcoming">Upcoming</span>
+                            <?php else: ?>
+                                <span class="badge past">Past</span>
+                            <?php endif; ?>
+                        </td>
+                        <td class="action-icons">
+                            <a href="Editevent.php?id=<?php echo $row['id']; ?>" class="edit" title="Edit"><i class="fa-solid fa-pen"></i></a>
+                            <a href="deleteevent.php?id=<?php echo $row['id']; ?>" class="delete" title="Delete" onclick="return confirm('Delete this event? This will also remove its registrations.');"><i class="fa-solid fa-trash"></i></a>
+                        </td>
+                    </tr>
+                    <?php endwhile; ?>
+                </table>
+
+            <?php endif; ?>
+
+        </div>
 
     </div>
 

@@ -8,10 +8,7 @@ if (!isset($_SESSION['user_id'])) {
 $is_logged_in = true;
 
 // Step 2: Connect to database
-
 include '../config/db.php';
-
-
 // Step 3: Fetch this user's registrations, joined with event details
 $stmt = mysqli_prepare($conn, "SELECT registrations.id, registrations.status, registrations.registered_at,
                                        events.id AS event_id, events.event_name, events.event_date, events.venue
@@ -28,7 +25,8 @@ $result = mysqli_stmt_get_result($stmt);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Registrations | EventHub</title>
+<title>My Registrations | SmartEvents</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <style>
 
@@ -36,7 +34,7 @@ $result = mysqli_stmt_get_result($stmt);
     margin:0;
     padding:0;
     box-sizing:border-box;
-    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    font-family:'Calibri','Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
 }
 
 body{
@@ -45,24 +43,31 @@ body{
 }
 
 header{
-    background:#2563EB;
-    color:white;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:18px 70px;
-    position:sticky;
-    top:0;
-    z-index:1000;
+    background: rgba(15, 23, 42, 0.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 70px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
 .logo{
-    font-size:30px;
-    font-weight:bold;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
 }
 
 .logo i{
-    margin-right:10px;
+    margin-right: 8px;
+    color: #60a5fa;
 }
 
 nav a{
@@ -74,7 +79,7 @@ nav a{
 }
 
 nav a:hover{
-    color:#FFD700;
+    color: #60a5fa;
 }
 
 .wrapper{

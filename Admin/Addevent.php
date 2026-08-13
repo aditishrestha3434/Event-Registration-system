@@ -2,16 +2,13 @@
 // Step 1: Check admin is logged in
 session_start();
 if (!isset($_SESSION['admin_logged_in'])) {
-    header("Location: adminlogin.php");
+    header("Location: Adminlogin.php");
     exit();
 }
 ?>
-<!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Add Event | EventHub Admin</title>
+<title> SmartEvent Admin</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <style>
@@ -20,8 +17,7 @@ if (!isset($_SESSION['admin_logged_in'])) {
     margin:0;
     padding:0;
     box-sizing:border-box;
-    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
-}
+    font-family:'calibri',sans-serif;
 
 body{
     background:#f5f7fb;
@@ -136,14 +132,57 @@ button:hover{
     font-weight:600;
 }
 
+.image-upload{
+    border:2px dashed #cbd5e1;
+    border-radius:10px;
+    padding:18px;
+    text-align:center;
+    cursor:pointer;
+    position:relative;
+    margin-top:10px;
+}
+
+.image-upload input[type="file"]{
+    position:absolute;
+    inset:0;
+    opacity:0;
+    cursor:pointer;
+}
+
+.image-upload i{
+    font-size:22px;
+    color:#94a3b8;
+    margin-bottom:6px;
+    display:block;
+}
+
+.image-upload p{
+    color:#64748b;
+    font-size:13px;
+}
+
+#previewBox{
+    display:none;
+    margin-top:14px;
+}
+
+#previewBox img{
+    width:100%;
+    height:220px;
+    object-fit:cover;
+    border-radius:10px;
+    border:1px solid #e2e8f0;
+}
+
 </style>
 </head>
 <body>
 
 <header>
-    <div class="logo"><i class="fa-solid fa-user-shield"></i> EventHub Admin</div>
+     <div class="sidebar-brand"><i class="fa-solid fa-user-shield"></i> Admin</div>
+   
     <nav>
-        <a href="Admindashboard.php">Dashboard</a>
+        <a href="admindashboard.php">Dashboard</a>
         <a href="Adminevents.php">Events</a>
         <a href="Adminregistrations.php">Registrations</a>
         <a href="Adminlogout.php">Logout</a>
@@ -152,7 +191,7 @@ button:hover{
 
 <div class="wrapper">
 
-    <a href="Adminevents.php" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Events</a>
+    <!-- <a href="Adminevents.php" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Events</a> -->
 
     <h1>Add New Event</h1>
 
@@ -160,7 +199,8 @@ button:hover{
         <div class="alert error">Please fill in all fields correctly.</div>
     <?php endif; ?>
 
-    <form action="Addeventaction.php" method="POST">
+    <!-- enctype is required for file uploads to work -->
+    <form action="Addeventaction.php" method="POST" enctype="multipart/form-data">
 
         <label>Event Name</label>
         <input type="text" name="event_name" required>
@@ -179,8 +219,15 @@ button:hover{
         <label>Venue</label>
         <input type="text" name="venue" required>
 
-        <label>Image URL</label>
-        <input type="text" name="image_url" placeholder="https://... (leave blank for a default image)">
+        <label>Event Image</label>
+        <div class="image-upload" onclick="document.getElementById('imageInput').click();">
+          </i>
+            <p>Click to upload an image </p>
+            <input type="file" name="event_image" id="imageInput" accept="image/*" onchange="previewImage(event)">
+        </div>
+        <div id="previewBox">
+            <img id="previewImg" src="" alt="Image preview">
+        </div>
 
         <label>Description</label>
         <textarea name="description" rows="4"></textarea>
@@ -191,6 +238,20 @@ button:hover{
         <button type="submit">Add Event</button>
 
     </form>
+
+    <script>
+    function previewImage(event) {
+        var file = event.target.files[0];
+        if (!file) return;
+
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            document.getElementById('previewImg').src = e.target.result;
+            document.getElementById('previewBox').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+    </script>
 
 </div>
 

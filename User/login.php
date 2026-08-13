@@ -8,9 +8,7 @@ $is_logged_in = isset($_SESSION['user_id']);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Event Registration System</title>
-=======
-<title>Login | EventHub</title>
+<title>Login | SmartEvents</title>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
 
@@ -20,34 +18,41 @@ $is_logged_in = isset($_SESSION['user_id']);
     margin:0;
     padding:0;
     box-sizing:border-box;
-    font-family:'Segoe UI',sans-serif;
+    font-family:'Calibri','Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
 }
 
 body{
-    background:#f5f7fb;
+    background:#24315E;
 }
 
 /* Site header - same on every page */
 
 header{
-    background:#2563EB;
-    color:white;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:18px 70px;
-    position:sticky;
-    top:0;
-    z-index:1000;
+    background: rgba(15, 23, 42, 0.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 70px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
 .logo{
-    font-size:30px;
-    font-weight:bold;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
 }
 
 .logo i{
-    margin-right:10px;
+    margin-right: 8px;
+    color: #60a5fa;
 }
 
 header nav a{
@@ -59,68 +64,39 @@ header nav a{
 }
 
 header nav a:hover{
-    color:#FFD700;
+    color: #60a5fa;
 }
 
-/* Split screen login */
+/* Centered login box */
 
 .container{
     display:flex;
+    justify-content:center;
+    align-items:center;
     min-height:calc(100vh - 82px);
-}
-
-/* Left Side */
-
-.left{
-    width:50%;
-    background:linear-gradient(135deg,#2563EB,#1E3A8A);
-    color:white;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    flex-direction:column;
-    padding:40px;
-    text-align:center;
-}
-
-.left i{
-    font-size:90px;
-    margin-bottom:20px;
-}
-
-.left h1{
-    font-size:45px;
-    margin-bottom:15px;
-}
-
-.left p{
-    font-size:18px;
-    line-height:30px;
-}
-
-/* Right Side */
-
-.right{
-    width:50%;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    background:white;
+    padding:40px 20px;
 }
 
 .login-box{
-    width:420px;
+    width:100%;
+    max-width:420px;
+    background:white;
+    border-radius:14px;
+    box-shadow:0 15px 35px rgba(0,0,0,.1);
+    padding:40px;
 }
 
 .login-box h2{
-    font-size:35px;
+    font-size:32px;
     color:#1E3A8A;
     margin-bottom:10px;
+    text-align:center;
 }
 
-.login-box p{
+.login-box > p{
     color:gray;
     margin-bottom:30px;
+    text-align:center;
 }
 
 .input-group{
@@ -203,25 +179,8 @@ header{
     padding:20px;
 }
 
-.container{
-
-    flex-direction:column;
-    min-height:auto;
-}
-
-.left,
-.right{
-    width:100%;
-    height:50vh;
-}
-
 .login-box{
-    width:90%;
-    justify-content:center;
-}
-
-.left h1{
-    font-size:35px;
+    padding:28px;
 }
 
 }
@@ -260,16 +219,12 @@ SmartEvents
 
 <div class="container">
 
-
-
-<!-- <div class="right"> -->
-
 <div class="login-box">
 
 <h2>Login</h2>
 
 <p>Sign in to continue</p>
-
+ 
 <?php if (isset($_GET['error'])): ?>
     <p style="background:#fee2e2; color:#991b1b; padding:12px; border-radius:8px; margin-bottom:18px;">
         Invalid email or password. Please try again.
@@ -339,8 +294,6 @@ Don't have an account?
 Register
 
 </a>
-
-</div>
 
 </div>
 

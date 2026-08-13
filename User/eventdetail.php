@@ -28,7 +28,8 @@ $seats_left = max((int) $event['seats_left'], 0);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><?php echo htmlspecialchars($event['event_name']); ?> | EventHub</title>
+<title><?php echo htmlspecialchars($event['event_name']); ?> | SmartEvents</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <style>
 
@@ -36,7 +37,7 @@ $seats_left = max((int) $event['seats_left'], 0);
     margin:0;
     padding:0;
     box-sizing:border-box;
-    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    font-family:'Calibri','Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
 }
 
 body{
@@ -45,24 +46,31 @@ body{
 }
 
 header{
-    background:#2563EB;
-    color:white;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:18px 70px;
-    position:sticky;
-    top:0;
-    z-index:1000;
+    background: rgba(15, 23, 42, 0.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 70px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
 .logo{
-    font-size:30px;
-    font-weight:bold;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
 }
 
 .logo i{
-    margin-right:10px;
+    margin-right: 8px;
+    color: #60a5fa;
 }
 
 nav a{
@@ -74,7 +82,7 @@ nav a{
 }
 
 nav a:hover{
-    color:#FFD700;
+    color: #60a5fa;
 }
 
 .wrapper{
@@ -163,7 +171,10 @@ nav a:hover{
     font-weight:bold;
 }
 
-/* @media(max-width:768px){ */
+/* This block only applies on small screens - it must stay wrapped in @media,
+   otherwise these rules (stacked header, narrower wrapper, single-column info)
+   would apply on every screen size, including desktop */
+@media(max-width:768px){
 
 header{
     flex-direction:column;
@@ -179,7 +190,7 @@ header{
     grid-template-columns:1fr;
 }
 
-/* } */
+}
 
 </style>
 </head>

@@ -2,7 +2,7 @@
 // Step 1: Check admin is logged in
 session_start();
 if (!isset($_SESSION['admin_logged_in'])) {
-    header("Location: adminlogin.php");
+    header("Location: Adminlogin.php");
     exit();
 }
 
@@ -21,7 +21,7 @@ $event = mysqli_fetch_assoc($result);
 
 // Step 5: If no event found, go back to manage events
 if (!$event) {
-    header("Location: adminevents.php");
+    header("Location: Adminevents.php");
     exit();
 }
 ?>
@@ -47,47 +47,68 @@ body{
     color:#333;
 }
 
-header{
-    background:#1E3A8A;
-    color:white;
+.admin-layout{
     display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:18px 70px;
+    min-height:100vh;
+}
+
+.sidebar{
+    width:250px;
+    flex-shrink:0;
+    background:linear-gradient(180deg,#1E3A8A,#0f172a);
+    color:white;
+    padding:24px 16px;
     position:sticky;
     top:0;
-    z-index:1000;
+    height:100vh;
 }
 
-.logo{
-    font-size:26px;
-    font-weight:bold;
+.sidebar-brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:18px;
+    font-weight:700;
+    padding:6px 8px;
+    margin-bottom:26px;
 }
 
-.logo i{
-    margin-right:10px;
-}
-
-nav a{
-    color:white;
+.sidebar nav a{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    color:#cbd5f5;
+    padding:12px;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:500;
+    margin-bottom:4px;
     text-decoration:none;
-    margin-left:22px;
-    font-size:15px;
 }
 
-nav a:hover{
-    color:#FFD700;
+.sidebar nav a:hover{
+    background:rgba(255,255,255,.08);
+    color:white;
+}
+
+.sidebar nav a.active{
+    background:white;
+    color:#1E3A8A;
+    font-weight:700;
+}
+
+.main-content{
+    flex:1;
+    padding:36px 44px;
+}
+
+.main-content h1{
+    color:#1E3A8A;
+    margin-bottom:20px;
 }
 
 .wrapper{
-    width:90%;
     max-width:650px;
-    margin:40px auto;
-}
-
-.wrapper h1{
-    color:#1E3A8A;
-    margin-bottom:20px;
 }
 
 form{
@@ -123,6 +144,63 @@ input, textarea{
     flex:1;
 }
 
+/* Current image - object-fit:cover so it always fills the frame cleanly */
+.current-image img{
+    width:100%;
+    height:220px;
+    object-fit:cover;
+    border-radius:10px;
+    border:1px solid #e2e8f0;
+}
+
+.current-image p{
+    font-size:12px;
+    color:#94a3b8;
+    margin-top:6px;
+}
+
+.image-upload{
+    border:2px dashed #cbd5e1;
+    border-radius:10px;
+    padding:18px;
+    text-align:center;
+    cursor:pointer;
+    position:relative;
+    margin-top:10px;
+}
+
+.image-upload input[type="file"]{
+    position:absolute;
+    inset:0;
+    opacity:0;
+    cursor:pointer;
+}
+
+.image-upload i{
+    font-size:22px;
+    color:#94a3b8;
+    margin-bottom:6px;
+    display:block;
+}
+
+.image-upload p{
+    color:#64748b;
+    font-size:13px;
+}
+
+#previewBox{
+    display:none;
+    margin-top:14px;
+}
+
+#previewBox img{
+    width:100%;
+    height:220px;
+    object-fit:cover;
+    border-radius:10px;
+    border:1px solid #e2e8f0;
+}
+
 button{
     margin-top:24px;
     width:100%;
@@ -147,61 +225,108 @@ button:hover{
     font-weight:600;
 }
 
+{
+.admin-layout{
+    flex-direction:column;
+}
+.sidebar{
+    width:100%;
+    height:auto;
+    position:static;
+}
+}
+
 </style>
 </head>
 <body>
 
-<header>
-    <div class="logo"><i class="fa-solid fa-user-shield"></i> EventHub Admin</div>
-    <nav>
-        <a href="Admindashboard.php">Dashboard</a>
-        <a href="Adminevents.php">Events</a>
-        <a href="Adminregistrations.php">Registrations</a>
-        <a href="Adminlogout.php">Logout</a>
-    </nav>
-</header>
+<div class="admin-layout">
 
-<div class="wrapper">
+    <div class="sidebar">
+        <div class="sidebar-brand"></i> Smartevent Admin</div>
+        <nav>
+            <a href="Admindashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+            <a href="Adminevents.php" class="active"><i class="fa-solid fa-calendar-days"></i> Events</a>
+            <a href="Adminregistrations.php"><i class="fa-solid fa-clipboard-list"></i> Registrations</a>
+            <a href="Adminlogout.php"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+        </nav>
+    </div>
 
-    <a href="Adminevents.php" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Events</a>
+    <div class="main-content">
 
-    <h1>Edit Event</h1>
+        <div class="wrapper">
 
-    <form action="editeventaction.php" method="POST">
+            <a href="Adminevents.php" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to Events</a>
 
-        <input type="hidden" name="id" value="<?php echo $event['id']; ?>">
+            <h1>Edit Event</h1>
 
-        <label>Event Name</label>
-        <input type="text" name="event_name" value="<?php echo htmlspecialchars($event['event_name']); ?>" required>
+            <!-- enctype is required for file uploads to work -->
+            <form action="editeventaction.php" method="POST" enctype="multipart/form-data">
 
-        <div class="row">
-            <div>
-                <label>Event Date</label>
-                <input type="date" name="event_date" value="<?php echo $event['event_date']; ?>" required>
-            </div>
-            <div>
-                <label>Event Time</label>
-                <input type="time" name="event_time" value="<?php echo $event['event_time']; ?>" required>
-            </div>
+                <input type="hidden" name="id" value="<?php echo $event['id']; ?>">
+                <input type="hidden" name="existing_image" value="<?php echo htmlspecialchars($event['image_url']); ?>">
+
+                <label>Event Name</label>
+                <input type="text" name="event_name" value="<?php echo htmlspecialchars($event['event_name']); ?>" required>
+
+                <div class="row">
+                    <div>
+                        <label>Event Date</label>
+                        <input type="date" name="event_date" value="<?php echo $event['event_date']; ?>" required>
+                    </div>
+                    <div>
+                        <label>Event Time</label>
+                        <input type="time" name="event_time" value="<?php echo $event['event_time']; ?>" required>
+                    </div>
+                </div>
+
+                <label>Venue</label>
+                <input type="text" name="venue" value="<?php echo htmlspecialchars($event['venue']); ?>" required>
+
+                <label>Current Image</label>
+                <div class="current-image">
+                    <img src="<?php echo htmlspecialchars($event['image_url']); ?>" alt="Current event image">
+                    <p>Upload a new image below only if you want to replace this one.</p>
+                </div>
+
+                <div class="image-upload" onclick="document.getElementById('imageInput').click();">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p>Click to upload a new image (JPG, PNG, or WEBP)</p>
+                    <input type="file" name="event_image" id="imageInput" accept="image/*" onchange="previewImage(event)">
+                </div>
+                <div id="previewBox">
+                    <img id="previewImg" src="" alt="New image preview">
+                </div>
+
+                <label>Description</label>
+                <textarea name="description" rows="4"><?php echo htmlspecialchars($event['description']); ?></textarea>
+
+                <label>Capacity</label>
+                <input type="number" name="capacity" min="1" value="<?php echo $event['capacity']; ?>" required>
+
+                <button type="submit">Update Event</button>
+
+            </form>
+
         </div>
 
-        <label>Venue</label>
-        <input type="text" name="venue" value="<?php echo htmlspecialchars($event['venue']); ?>" required>
-
-        <label>Image URL</label>
-        <input type="text" name="image_url" value="<?php echo htmlspecialchars($event['image_url']); ?>">
-
-        <label>Description</label>
-        <textarea name="description" rows="4"><?php echo htmlspecialchars($event['description']); ?></textarea>
-
-        <label>Capacity</label>
-        <input type="number" name="capacity" min="1" value="<?php echo $event['capacity']; ?>" required>
-
-        <button type="submit">Update Event</button>
-
-    </form>
+    </div>
 
 </div>
+
+<script>
+function previewImage(event) {
+    var file = event.target.files[0];
+    if (!file) return;
+
+    var reader = new FileReader();
+    reader.onload = function (e) {
+        document.getElementById('previewImg').src = e.target.result;
+        document.getElementById('previewBox').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+}
+</script>
 
 </body>
 </html>

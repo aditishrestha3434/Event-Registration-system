@@ -20,7 +20,7 @@ $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>My Profile - Event Registration System</title>
+<title>My Profile | SmartEvents</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <style>
@@ -29,7 +29,7 @@ $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
     margin:0;
     padding:0;
     box-sizing:border-box;
-    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    font-family:'Calibri','Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
 }
 
 body{
@@ -38,24 +38,31 @@ body{
 }
 
 header{
-    background:#2563EB;
-    color:white;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:18px 70px;
-    position:sticky;
-    top:0;
-    z-index:1000;
+    background: rgba(15, 23, 42, 0.97);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 70px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
 .logo{
-    font-size:30px;
-    font-weight:bold;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
 }
 
 .logo i{
-    margin-right:10px;
+    margin-right: 8px;
+    color: #60a5fa;
 }
 
 nav a{
@@ -67,7 +74,7 @@ nav a{
 }
 
 nav a:hover{
-    color:#FFD700;
+    color: #60a5fa;
 }
 
 .wrapper{
@@ -153,7 +160,9 @@ nav a:hover{
 .alert.success{ background:#dcfce7; color:#166534; }
 .alert.error{ background:#fee2e2; color:#991b1b; }
 
-{
+/* This @media declaration was missing before, which made these rules
+   apply on every screen size instead of just small ones */
+@media(max-width:900px){
 header{
     flex-direction:column;
     gap:15px;
@@ -221,11 +230,10 @@ SmartEvents
                 <label>Phone Number</label>
                 <input type="text" name="phone" value="<?php echo htmlspecialchars($user['phone']); ?>">
 
-                
                 <label>Address</label>
                 <textarea name="address" rows="4"><?php echo htmlspecialchars($user['address']); ?></textarea>
 
-                <button class="save-btn" type="submit"> Save Changes</button>
+                <button class="save-btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save Changes</button>
 
             </form>
         </div>
@@ -236,4 +244,3 @@ SmartEvents
 
 </body>
 </html>
-<!-- <i class="fa-solid fa-floppy-disk"></i> -->

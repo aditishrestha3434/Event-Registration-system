@@ -7,7 +7,7 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 // Step 2: Connect to database
-include 'config/db.php';
+include '../config/db.php';
 
 // Step 3: Get form values
 $user_id = $_SESSION['user_id'];

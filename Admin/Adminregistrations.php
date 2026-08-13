@@ -19,11 +19,12 @@ $sql = "SELECT registrations.id, registrations.status, registrations.registered_
         ORDER BY registrations.registered_at DESC";
 $result = mysqli_query($conn, $sql);
 ?>
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Registrations | EventHub Admin</title>
+<title>Registrations</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <style>
@@ -32,7 +33,7 @@ $result = mysqli_query($conn, $sql);
     margin:0;
     padding:0;
     box-sizing:border-box;
-    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    font-family:'calibri',sans-serif;
 }
 
 body{
@@ -40,50 +41,67 @@ body{
     color:#333;
 }
 
-header{
-    background:#1E3A8A;
-    color:white;
+.admin-layout{
     display:flex;
-    justify-content:space-between;
-    align-items:center;
-    padding:18px 70px;
+    min-height:100vh;
+}
+
+.sidebar{
+    width:250px;
+    flex-shrink:0;
+    background:linear-gradient(180deg,#1E3A8A,#0f172a);
+    color:white;
+    padding:24px 16px;
     position:sticky;
     top:0;
-    z-index:1000;
+    height:100vh;
 }
 
-.logo{
-    font-size:26px;
-    font-weight:bold;
+.sidebar-brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:18px;
+    font-weight:700;
+    padding:6px 8px;
+    margin-bottom:26px;
 }
 
-.logo i{
-    margin-right:10px;
-}
-
-nav a{
-    color:white;
+.sidebar nav a{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    color:#cbd5f5;
+    padding:12px;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:500;
+    margin-bottom:4px;
     text-decoration:none;
-    margin-left:22px;
-    font-size:15px;
 }
 
-nav a:hover{
-    color:#FFD700;
+.sidebar nav a:hover{
+    background:rgba(255,255,255,.08);
+    color:white;
 }
 
-.wrapper{
-    width:92%;
-    max-width:1200px;
-    margin:40px auto;
+.sidebar nav a.active{
+    background:white;
+    color:#1E3A8A;
+    font-weight:700;
 }
 
-.wrapper h1{
+.main-content{
+    flex:1;
+    padding:36px 44px;
+}
+
+.main-content h1{
     color:#1E3A8A;
     margin-bottom:6px;
 }
 
-.wrapper .subtitle{
+.subtitle{
     color:#666;
     margin-bottom:22px;
 }
@@ -144,73 +162,87 @@ th{
     padding:40px;
 }
 
+@media(max-width:900px){
+.admin-layout{
+    flex-direction:column;
+}
+.sidebar{
+    width:100%;
+    height:auto;
+    position:static;
+}
+}
+
 </style>
 </head>
 <body>
 
-<header>
-    <div class="logo"><i class="fa-solid fa-user-shield"></i> EventHub Admin</div>
-    <nav>
-        <a href="Admindashboard.php">Dashboard</a>
-        <a href="Adminevents.php">Events</a>
-        <a href="Adminregistrations.php">Registrations</a>
-        <a href="Adminlogout.php">Logout</a>
-    </nav>
-</header>
+<div class="admin-layout">
 
-<div class="wrapper">
-
-    <h1>All Registrations</h1>
-    <p class="subtitle">Everyone who has registered, across every event.</p>
-
-    <div class="search-box">
-        <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Search by name, email, or event...">
+    <div class="sidebar">
+        <div class="sidebar-brand"><i class="fa-solid fa-user-shield"></i> Admin</div>
+        <nav>
+            <a href="Admindashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+            <a href="Adminevents.php"><i class="fa-solid fa-calendar-days"></i> Events</a>
+            <a href="Adminregistrations.php" class="active"><i class="fa-solid fa-clipboard-list"></i> Registrations</a>
+            <a href="Adminlogout.php"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+        </nav>
     </div>
 
-    <div class="panel">
+    <div class="main-content">
 
-        <?php if (mysqli_num_rows($result) === 0): ?>
+        <h1>All Registrations</h1>
+        <p class="subtitle">Everyone who has registered, across every event.</p>
 
-            <div class="empty">No registrations yet.</div>
+        <div class="search-box">
+            <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="Search by name, email, or event...">
+        </div>
 
-        <?php else: ?>
+        <div class="panel">
 
-            <table id="regTable">
-                <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Event</th>
-                    <th>Registered On</th>
-                    <th>Status</th>
-                </tr>
+            <?php if (mysqli_num_rows($result) === 0): ?>
 
-                <?php while ($row = mysqli_fetch_assoc($result)): ?>
-                <tr>
-                    <td><?php echo htmlspecialchars($row['full_name']); ?></td>
-                    <td><?php echo htmlspecialchars($row['email']); ?></td>
-                    <td><?php echo htmlspecialchars($row['phone']); ?></td>
-                    <td><?php echo htmlspecialchars($row['event_name']); ?></td>
-                    <td><?php echo date("M j, Y", strtotime($row['registered_at'])); ?></td>
-                    <td>
-                        <?php if ($row['status'] === 'Confirmed'): ?>
-                            <span class="badge confirmed">Confirmed</span>
-                        <?php else: ?>
-                            <span class="badge pending">Pending</span>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-                <?php endwhile; ?>
-            </table>
+                <div class="empty">No registrations yet.</div>
 
-        <?php endif; ?>
+            <?php else: ?>
+
+                <table id="regTable">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Event</th>
+                        <th>Registered On</th>
+                        <th>Status</th>
+                    </tr>
+
+                    <?php while ($row = mysqli_fetch_assoc($result)): ?>
+                    <tr>
+                        <td><?php echo htmlspecialchars($row['full_name']); ?></td>
+                        <td><?php echo htmlspecialchars($row['email']); ?></td>
+                        <td><?php echo htmlspecialchars($row['phone']); ?></td>
+                        <td><?php echo htmlspecialchars($row['event_name']); ?></td>
+                        <td><?php echo date("M j, Y", strtotime($row['registered_at'])); ?></td>
+                        <td>
+                            <?php if ($row['status'] === 'Confirmed'): ?>
+                                <span class="badge confirmed">Confirmed</span>
+                            <?php else: ?>
+                                <span class="badge pending">Pending</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php endwhile; ?>
+                </table>
+
+            <?php endif; ?>
+
+        </div>
 
     </div>
 
 </div>
 
 <script>
-// Step 4: Simple search box that filters the table rows as you type
 function filterTable() {
     var input = document.getElementById("searchInput");
     var filter = input.value.toLowerCase();
