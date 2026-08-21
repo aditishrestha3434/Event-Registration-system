@@ -231,6 +231,10 @@ SmartEvents
             <p><i class="fa-solid fa-calendar"></i> <?php echo date("l, j F Y", strtotime($event['event_date'])); ?></p>
             <p><i class="fa-solid fa-clock"></i> <?php echo date("g:i A", strtotime($event['event_time'])); ?></p>
             <p><i class="fa-solid fa-location-dot"></i> <?php echo htmlspecialchars($event['venue']); ?></p>
+            <p>
+                <i class="fa-solid fa-tag"></i>
+                <?php echo ((float) $event['price'] > 0) ? 'Registration Fee: Rs. ' . number_format((float) $event['price'], 2) : 'Free Event'; ?>
+            </p>
         </div>
     </div>
 
@@ -262,7 +266,9 @@ SmartEvents
                 <textarea name="message" rows="4" placeholder="Any message or note for the organizer..."></textarea>
             </div>
 
-            <button class="register-btn" type="submit">Confirm Registration</button>
+            <button class="register-btn" type="submit">
+                <?php echo ((float) $event['price'] > 0) ? 'Continue to Payment' : 'Confirm Registration'; ?>
+            </button>
 
         </form>
 

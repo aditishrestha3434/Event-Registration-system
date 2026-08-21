@@ -192,7 +192,7 @@ th{
     padding:40px;
 }
 
-{
+@media(max-width:900px){
 .admin-layout{
     flex-direction:column;
 }
@@ -255,6 +255,7 @@ th{
                         <th>Event Name</th>
                         <th>Date & Time</th>
                         <th>Venue</th>
+                        <th>Fee</th>
                         <th>Registered</th>
                         <th>Status</th>
                         <th>Actions</th>
@@ -267,6 +268,7 @@ th{
                         <td><strong><?php echo htmlspecialchars($row['event_name']); ?></strong></td>
                         <td><?php echo date("M j, Y", strtotime($row['event_date'])); ?> &middot; <?php echo date("g:i A", strtotime($row['event_time'])); ?></td>
                         <td><?php echo htmlspecialchars($row['venue']); ?></td>
+                        <td><?php echo ((float)$row['price'] > 0) ? 'Rs. ' . number_format((float)$row['price'], 2) : 'Free'; ?></td>
                         <td><?php echo $row['registered_count']; ?> / <?php echo $row['capacity']; ?></td>
                         <td>
                             <?php if ($is_upcoming): ?>

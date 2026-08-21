@@ -303,7 +303,21 @@ button:hover{
 
                 <label>Capacity</label>
                 <input type="number" name="capacity" min="1" value="<?php echo $event['capacity']; ?>" required>
+<label>Registration Fee (Rs.)</label>
 
+<input
+    type="number"
+    name="price"
+    min="0"
+    step="0.01"
+    value="<?php echo htmlspecialchars($event['price']); ?>"
+    required
+>
+
+<small style="color:#64748b;">
+    Enter 0 for a free event.
+</small>
+                <
                 <button type="submit">Update Event</button>
 
             </form>

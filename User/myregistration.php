@@ -11,7 +11,8 @@ $is_logged_in = true;
 include '../config/db.php';
 // Step 3: Fetch this user's registrations, joined with event details
 $stmt = mysqli_prepare($conn, "SELECT registrations.id, registrations.status, registrations.registered_at,
-                                       events.id AS event_id, events.event_name, events.event_date, events.venue
+                                       registrations.payment_status, registrations.paid_amount,
+                                       events.id AS event_id, events.event_name, events.event_date, events.venue, events.price
                                 FROM registrations
                                 JOIN events ON registrations.event_id = events.id
                                 WHERE registrations.user_id = ?
@@ -200,6 +201,10 @@ SmartEvents
         <div class="alert success">Registration cancelled.</div>
     <?php endif; ?>
 
+    <?php if (isset($_GET['paid'])): ?>
+        <div class="alert success">Payment successful! Your registration is now confirmed.</div>
+    <?php endif; ?>
+
     <?php if (mysqli_num_rows($result) === 0): ?>
 
         <div class="empty">
@@ -213,6 +218,8 @@ SmartEvents
                 <th>Event</th>
                 <th>Date</th>
                 <th>Venue</th>
+                <th>Fee</th>
+                <th>Payment</th>
                 <th>Status</th>
                 <th>Action</th>
             </tr>
@@ -223,6 +230,16 @@ SmartEvents
                 <td><?php echo htmlspecialchars($row['event_name']); ?></td>
                 <td><?php echo date("j F Y", strtotime($row['event_date'])); ?></td>
                 <td><?php echo htmlspecialchars($row['venue']); ?></td>
+                <td><?php echo ((float) $row['price'] > 0) ? 'Rs. ' . number_format((float) $row['price'], 2) : 'Free'; ?></td>
+                <td>
+                    <?php if ($row['payment_status'] === 'Completed'): ?>
+                        <span class="badge confirmed">Paid</span>
+                    <?php elseif ($row['payment_status'] === 'Pending'): ?>
+                        <span class="badge pending">Unpaid</span>
+                    <?php else: ?>
+                        &mdash;
+                    <?php endif; ?>
+                </td>
                 <td>
                     <?php if ($is_past): ?>
                         <span class="badge" style="background:#6366F1;">Completed</span>
@@ -234,6 +251,9 @@ SmartEvents
                 </td>
                 <td>
                     <a href="eventdetail.php?id=<?php echo $row['event_id']; ?>" style="margin-right:8px; color:#2563EB; font-weight:600;">View</a>
+                    <?php if (!$is_past && $row['payment_status'] === 'Pending'): ?>
+                        <a href="payment.php?reg_id=<?php echo $row['id']; ?>" style="margin-right:8px; color:#fff; background:#2563EB; padding:8px 14px; border-radius:6px; text-decoration:none; font-weight:600; display:inline-block;">Pay Now</a>
+                    <?php endif; ?>
                     <?php if (!$is_past): ?>
                         <a href="cancelregistration.php?id=<?php echo $row['id']; ?>" onclick="return confirm('Cancel this registration?');">
                             <button class="cancel-btn" type="button">Cancel</button>

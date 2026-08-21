@@ -1811,7 +1811,7 @@ $total_registrations = mysqli_fetch_assoc(
                                 class="register"
                             >
 
-                                <i class="fa-solid fa-ticket"></i>
+                                <i class></i>
 
                                 Register
 

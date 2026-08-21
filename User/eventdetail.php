@@ -237,6 +237,7 @@ SmartEvents
             <p><i class="fa-solid fa-clock"></i> <?php echo date("g:i A", strtotime($event['event_time'])); ?></p>
             <p><i class="fa-solid fa-location-dot"></i> <?php echo htmlspecialchars($event['venue']); ?></p>
             <p><i class="fa-solid fa-users"></i> Seats Left: <?php echo $seats_left; ?> / <?php echo $event['capacity']; ?></p>
+            <p><i class="fa-solid fa-tag"></i> Fee: <?php echo ((float) $event['price'] > 0) ? 'Rs. ' . number_format((float) $event['price'], 2) : 'Free'; ?></p>
         </div>
 
         <h2>Description</h2>

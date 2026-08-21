@@ -11,8 +11,9 @@ include '../config/db.php';
 
 // Step 3: Fetch all registrations, joined with user and event details
 $sql = "SELECT registrations.id, registrations.status, registrations.registered_at, registrations.message,
+               registrations.payment_status, registrations.paid_amount,
                users.full_name, users.email, users.phone,
-               events.event_name, events.event_date
+               events.event_name, events.event_date, events.price
         FROM registrations
         JOIN users ON registrations.user_id = users.id
         JOIN events ON registrations.event_id = events.id
@@ -213,6 +214,8 @@ th{
                         <th>Phone</th>
                         <th>Event</th>
                         <th>Registered On</th>
+                        <th>Event Fee</th>
+                        <th>Payment</th>
                         <th>Status</th>
                     </tr>
 
@@ -223,6 +226,8 @@ th{
                         <td><?php echo htmlspecialchars($row['phone']); ?></td>
                         <td><?php echo htmlspecialchars($row['event_name']); ?></td>
                         <td><?php echo date("M j, Y", strtotime($row['registered_at'])); ?></td>
+                        <td><?php echo ((float)$row['price'] > 0) ? 'Rs. ' . number_format((float)$row['price'], 2) : 'Free'; ?></td>
+                        <td><?php echo ($row['payment_status'] === 'Completed') ? 'Paid: Rs. ' . number_format((float)$row['paid_amount'], 2) : htmlspecialchars($row['payment_status']); ?></td>
                         <td>
                             <?php if ($row['status'] === 'Confirmed'): ?>
                                 <span class="badge confirmed">Confirmed</span>

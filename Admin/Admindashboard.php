@@ -25,6 +25,10 @@ $total_registrations = mysqli_fetch_assoc($reg_result)['total'];
 $upcoming_result = mysqli_query($conn, "SELECT COUNT(*) AS total FROM events WHERE event_date >= CURDATE()");
 $upcoming_events = mysqli_fetch_assoc($upcoming_result)['total'];
 
+// Step 6b: Get total revenue collected from completed payments
+$revenue_result = mysqli_query($conn, "SELECT COALESCE(SUM(paid_amount), 0) AS total FROM registrations WHERE payment_status = 'Completed'");
+$total_revenue = mysqli_fetch_assoc($revenue_result)['total'];
+
 // Step 7: Get the 5 most recent registrations
 $recent_sql = "SELECT users.full_name, users.email, events.event_name, registrations.registered_at
                FROM registrations
@@ -34,57 +38,33 @@ $recent_sql = "SELECT users.full_name, users.email, events.event_name, registrat
                LIMIT 5";
 $recent_result = mysqli_query($conn, $recent_sql);
 
-// Step 8: Figure out which month to show in the mini calendar widget (defaults to current month)
-$cal_month = isset($_GET['cmonth']) ? (int)$_GET['cmonth'] : (int)date('n');
-$cal_year  = isset($_GET['cyear'])  ? (int)$_GET['cyear']  : (int)date('Y');
-if ($cal_month < 1)  { $cal_month = 12; $cal_year--; }
-if ($cal_month > 12) { $cal_month = 1;  $cal_year++; }
+// Step 8: Work out which month to show for the main dashboard calendar
+$month = isset($_GET['month']) ? (int)$_GET['month'] : (int)date('n');
+$year  = isset($_GET['year'])  ? (int)$_GET['year']  : (int)date('Y');
 
-$prev_cal_month = $cal_month - 1; $prev_cal_year = $cal_year;
-if ($prev_cal_month < 1) { $prev_cal_month = 12; $prev_cal_year--; }
-$next_cal_month = $cal_month + 1; $next_cal_year = $cal_year;
-if ($next_cal_month > 12) { $next_cal_month = 1; $next_cal_year++; }
+$first_day_timestamp = mktime(0, 0, 0, $month, 1, $year);
+$days_in_month       = (int)date('t', $first_day_timestamp);
+$first_day_of_week   = (int)date('w', $first_day_timestamp); // 0 = Sunday
+$month_label         = date('F Y', $first_day_timestamp);
 
-// Step 9: Get every day in that month that has at least one event, so the widget can mark it with a dot
-$days_stmt = mysqli_prepare($conn, "SELECT DISTINCT DAY(event_date) AS d FROM events WHERE MONTH(event_date) = ? AND YEAR(event_date) = ?");
-mysqli_stmt_bind_param($days_stmt, "ii", $cal_month, $cal_year);
-mysqli_stmt_execute($days_stmt);
-$days_result = mysqli_stmt_get_result($days_stmt);
-$days_with_events = [];
-while ($row = mysqli_fetch_assoc($days_result)) {
-    $days_with_events[(int)$row['d']] = true;
-}
+// Navigation links
+$prev_month = $month - 1; $prev_year = $year;
+if ($prev_month < 1) { $prev_month = 12; $prev_year--; }
+$next_month = $month + 1; $next_year = $year;
+if ($next_month > 12) { $next_month = 1; $next_year++; }
 
-$first_weekday   = (int)date('w', mktime(0, 0, 0, $cal_month, 1, $cal_year));
-$days_in_month   = (int)date('t', mktime(0, 0, 0, $cal_month, 1, $cal_year));
-$prev_month_days = (int)date('t', mktime(0, 0, 0, $cal_month - 1, 1, $cal_year));
-$today_day       = ((int)date('n') === $cal_month && (int)date('Y') === $cal_year) ? (int)date('j') : null;
-$cal_month_label = date('F Y', mktime(0, 0, 0, $cal_month, 1, $cal_year));
+// Step 9: Fetch events for the calendar month
+$month_start = sprintf('%04d-%02d-01', $year, $month);
+$month_end   = sprintf('%04d-%02d-%02d', $year, $month, $days_in_month);
+$cal_stmt = mysqli_prepare($conn, "SELECT id, event_name, event_date, event_time FROM events WHERE event_date BETWEEN ? AND ? ORDER BY event_date ASC, event_time ASC");
+mysqli_stmt_bind_param($cal_stmt, "ss", $month_start, $month_end);
+mysqli_stmt_execute($cal_stmt);
+$cal_result = mysqli_stmt_get_result($cal_stmt);
 
-// Step 10: Work out which date is currently selected (defaults to today).
-// Clicking any day in the mini calendar passes ?date=YYYY-MM-DD, which we validate before using.
-$today_sql_date = date('Y-m-d');
-$selected_date = $today_sql_date;
-if (isset($_GET['date'])) {
-    $candidate = $_GET['date'];
-    $d = DateTime::createFromFormat('Y-m-d', $candidate);
-    if ($d && $d->format('Y-m-d') === $candidate) {
-        $selected_date = $candidate;
-    }
-}
-$selected_day_num   = (int)date('j', strtotime($selected_date));
-$selected_month_num = (int)date('n', strtotime($selected_date));
-$selected_year_num  = (int)date('Y', strtotime($selected_date));
-$is_selected_today  = ($selected_date === $today_sql_date);
-
-// Step 11: Get events for the selected date, to list under the mini calendar
-$sel_stmt = mysqli_prepare($conn, "SELECT id, event_name, event_time, venue FROM events WHERE event_date = ? ORDER BY event_time ASC");
-mysqli_stmt_bind_param($sel_stmt, "s", $selected_date);
-mysqli_stmt_execute($sel_stmt);
-$today_events_result = mysqli_stmt_get_result($sel_stmt);
-$today_events = [];
-while ($row = mysqli_fetch_assoc($today_events_result)) {
-    $today_events[] = $row;
+$events_by_day = [];
+while ($row = mysqli_fetch_assoc($cal_result)) {
+    $day_num = (int)date('j', strtotime($row['event_date']));
+    $events_by_day[$day_num][] = $row;
 }
 ?>
 <!DOCTYPE html>
@@ -96,19 +76,19 @@ while ($row = mysqli_fetch_assoc($today_events_result)) {
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <style>
-
 *{
     margin:0;
     padding:0;
     box-sizing:border-box;
     font-family:'calibri',sans-serif;
+}
 
 body{
     background:#f5f7fb;
     color:#333;
 }
 
-/* ---- Vertical sidebar layout, shared across all admin pages ---- */
+/* ---- Vertical sidebar layout ---- */
 
 .admin-layout{
     display:flex;
@@ -169,19 +149,14 @@ body{
 
 .main-content h1{
     color:#1E3A8A;
-    margin-bottom:6px;
-}
-
-.subtitle{
-    color:#666;
-    margin-bottom:25px;
+    margin-bottom:20px;
 }
 
 .cards{
     display:grid;
     grid-template-columns:repeat(4,1fr);
     gap:20px;
-    margin-bottom:35px;
+    margin-bottom:30px;
 }
 
 .card{
@@ -212,55 +187,6 @@ body{
     font-size:13px;
 }
 
-.panel{
-    background:white;
-    border-radius:12px;
-    box-shadow:0 10px 20px rgba(0,0,0,.06);
-    padding:25px;
-}
-
-.panel-header{
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
-    margin-bottom:18px;
-}
-
-.panel-header h2{
-    color:#1E3A8A;
-    font-size:19px;
-}
-
-.panel-header a{
-    color:#1E3A8A;
-    text-decoration:none;
-    font-weight:bold;
-    font-size:14px;
-}
-
-table{
-    width:100%;
-    border-collapse:collapse;
-}
-
-th, td{
-    padding:12px;
-    text-align:left;
-    border-bottom:1px solid #eee;
-}
-
-th{
-    color:#999;
-    font-size:12px;
-    text-transform:uppercase;
-}
-
-.empty{
-    text-align:center;
-    color:#999;
-    padding:30px;
-}
-
 .quick-links{
     display:flex;
     gap:15px;
@@ -287,174 +213,161 @@ th{
     border:2px solid #1E3A8A;
 }
 
-/* ---- Dashboard bottom row: Recent Registrations + Calendar side by side ---- */
-
-.dashboard-grid{
-    display:grid;
-    grid-template-columns:1.4fr 1fr;
-    gap:20px;
-    align-items:start;
+.panel{
+    background:white;
+    border-radius:12px;
+    box-shadow:0 10px 20px rgba(0,0,0,.06);
+    padding:20px;
+    margin-bottom:30px;
 }
 
-/* ---- Mini calendar widget ---- */
+/* Reduced width panel specifically for the calendar */
+.calendar-panel {
+    max-width: 650px;
+}
 
-.cal-widget-header{
+.panel-header{
     display:flex;
     justify-content:space-between;
     align-items:center;
-    margin-bottom:16px;
+    margin-bottom:18px;
 }
 
-.cal-widget-header h2{
+.panel-header h2{
     color:#1E3A8A;
     font-size:19px;
 }
 
-.cal-widget-header .cal-nav{
+.panel-header a{
+    color:#1E3A8A;
+    text-decoration:none;
+    font-weight:bold;
+    font-size:14px;
+}
+
+/* ---- Compact Google Calendar Style ---- */
+
+.calendar-toolbar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+}
+
+.calendar-toolbar h2{
+    font-size:16px;
+    color:#1E3A8A;
+}
+
+.nav-buttons{
     display:flex;
     align-items:center;
     gap:6px;
 }
 
-.cal-widget-header .cal-nav a{
-    width:26px;
-    height:26px;
-    border-radius:6px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
+.nav-buttons a, .today-btn{
+    display:inline-block;
+    padding:4px 10px;
+    border-radius:4px;
+    background:#DBEAFE;
     color:#1E3A8A;
     text-decoration:none;
     font-size:12px;
-}
-
-.cal-widget-header .cal-nav a:hover{
-    background:#DBEAFE;
-}
-
-.cal-widget-header .cal-nav span{
-    font-size:13px;
     font-weight:600;
-    color:#1E3A8A;
-    min-width:100px;
-    text-align:center;
 }
 
-.mini-cal-grid{
-    display:grid;
-    grid-template-columns:repeat(7,1fr);
-    row-gap:6px;
-    text-align:center;
-    margin-bottom:20px;
-}
-
-.mini-cal-grid .dow{
-    font-size:11px;
-    font-weight:700;
-    color:#999;
-    padding-bottom:4px;
-}
-
-.mini-cal-grid .day{
-    position:relative;
-    font-size:13px;
-    color:#333;
-    padding:8px 0;
-    border-radius:50%;
-    text-decoration:none;
-}
-
-.mini-cal-grid .day.dim{
-    color:#ccc;
-}
-
-.mini-cal-grid .day:hover:not(.today){
-    background:#DBEAFE;
-}
-
-.mini-cal-grid .day.today{
+.nav-buttons a:hover, .today-btn:hover{
     background:#1E3A8A;
     color:white;
-    font-weight:700;
 }
 
-.mini-cal-grid .day.selected{
-    background:#DBEAFE;
-    color:#1E3A8A;
-    font-weight:700;
-    box-shadow:inset 0 0 0 2px #9494b1;
+table.cal{
+    width:100%;
+    border-collapse:collapse;
+    table-layout:fixed;
 }
 
-.mini-cal-grid .day .dot{
-    position:absolute;
-    bottom:1px;
-    left:50%;
-    transform:translateX(-50%);
-    width:5px;
-    height:5px;
-    border-radius:50%;
-    background:#F59E0B;
-}
-
-.mini-cal-grid .day.today .dot{
-    background:#FFD700;
-}
-
-.today-events-title{
-    font-size:13px;
-    font-weight:700;
-    color:#999;
-    text-transform:uppercase;
-    letter-spacing:.5px;
-    margin-bottom:10px;
-}
-
-.today-event-row{
-    display:flex;
-    gap:12px;
-    padding:10px 0;
-    border-top:1px solid #eee;
-    text-decoration:none;
-    color:#333;
-}
-
-.today-event-row:first-of-type{
-    border-top:none;
-}
-
-.today-event-row .time-badge{
-    flex-shrink:0;
-    background:#DBEAFE;
-    color:#1E3A8A;
+table.cal th{
+    padding:6px;
     font-size:11px;
-    font-weight:700;
-    padding:6px 8px;
-    border-radius:6px;
-    height:fit-content;
-    white-space:nowrap;
+    color:dark blue;
+    text-transform:uppercase;
+    text-align:left;
+    border-bottom:1px solid #eee;
 }
 
-.today-event-row .ev-name{
-    font-size:13.5px;
+table.cal td{
+    vertical-align:top;
+    height:55px;
+    border:1px solid #eee;
+    padding:4px;
+}
+
+table.cal td.other-month{
+    background:#fafbfc;
+}
+
+.day-number{
+    font-size:11px;
+    color:dark blue;
+    margin-bottom:2px;
     font-weight:600;
 }
 
-.today-event-row .ev-venue{
-    font-size:12px;
-    color:#999;
+td.today .day-number{
+    color:white;
+    background:#1E3A8A;
+    display:inline-block;
+    width:18px;
+    height:18px;
+    line-height:18px;
+    text-align:center;
+    border-radius:50%;
 }
 
-.no-events-today{
+.event-bar{
+    display:block;
+    font-size:10px;
+    font-weight:600;
+    color:#1E3A8A;
+    background:#DBEAFE;
+    padding:2px 4px;
+    border-radius:3px;
+    margin-bottom:2px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    text-decoration:none;
+}
+
+.event-bar:hover{
+    background:#1E3A8A;
+    color:white;
+}
+
+/* ---- Recent Registrations Table ---- */
+
+table.recent-table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+table.recent-table th, table.recent-table td{
+    padding:12px;
+    text-align:left;
+    border-bottom:1px solid #eee;
+}
+
+table.recent-table th{
+    color:#999;
+    font-size:12px;
+    text-transform:uppercase;
+}
+
+.empty{
     text-align:center;
     color:#999;
-    font-size:13px;
-    padding:16px 0 4px;
-}
-
-@media(max-width:1100px){
-.dashboard-grid{
-    grid-template-columns:1fr;
-}
+    padding:30px;
 }
 
 @media(max-width:900px){
@@ -469,8 +382,10 @@ th{
 .cards{
     grid-template-columns:repeat(2,1fr);
 }
+.calendar-panel {
+    max-width: 100%;
 }
-
+}
 </style>
 </head>
 <body>
@@ -480,7 +395,7 @@ th{
     <div class="sidebar">
         <div class="sidebar-brand"><i class="fa-solid fa-user-shield"></i> Admin</div>
         <nav>
-            <a href="admindashboard.php" class="active"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+            <a href="Admindashboard.php" class="active"><i class="fa-solid fa-gauge"></i> Dashboard</a>
             <a href="Adminevents.php"><i class="fa-solid fa-calendar-days"></i> Events</a>
             <a href="Adminregistrations.php"><i class="fa-solid fa-clipboard-list"></i> Registrations</a>
             <a href="Adminlogout.php"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
@@ -489,8 +404,7 @@ th{
 
     <div class="main-content">
 
-        <h1>Welcome, <?php echo htmlspecialchars($_SESSION['admin_username']); ?></h1>
-        <!-- //<p class="subtitle">Here's what's happening across Smart event.</p> -->
+        <h1>Welcome, <?php echo htmlspecialchars($_SESSION['admin_username'] ?? 'Admin'); ?></h1>
 
         <div class="cards">
             <div class="card">
@@ -521,6 +435,13 @@ th{
                     <p>Total Registrations</p>
                 </div>
             </div>
+            <div class="card">
+                <i class="fa-solid fa-sack-dollar"></i>
+                <div>
+                    <h2>Rs. <?php echo number_format((float) $total_revenue, 2); ?></h2>
+                    <p>Revenue Collected</p>
+                </div>
+            </div>
         </div>
 
         <div class="quick-links">
@@ -529,91 +450,84 @@ th{
             <a href="Adminregistrations.php" class="secondary">View Registrations</a>
         </div>
 
-        <div class="dashboard-grid">
-
-            <div class="panel">
-                <div class="panel-header">
-                    <h2>Recent Registrations</h2>
-                    <a href="Adminregistrations.php">View All</a>
+        <!-- Reduced Width Calendar Panel -->
+        <div class="panel calendar-panel">
+            <div class="calendar-toolbar">
+                <h2><?php echo $month_label; ?></h2>
+                <div class="nav-buttons">
+                    <a href="Admindashboard.php?month=<?php echo (int)date('n'); ?>&year=<?php echo (int)date('Y'); ?>" class="today-btn">Today</a>
+                    <a href="Admindashboard.php?month=<?php echo $prev_month; ?>&year=<?php echo $prev_year; ?>"><i class="fa-solid fa-chevron-left"></i></a>
+                    <a href="Admindashboard.php?month=<?php echo $next_month; ?>&year=<?php echo $next_year; ?>"><i class="fa-solid fa-chevron-right"></i></a>
                 </div>
-
-                <?php if (mysqli_num_rows($recent_result) === 0): ?>
-                    <div class="empty">No registrations yet.</div>
-                <?php else: ?>
-                    <table>
-                        <tr>
-                            <th>Name</th>
-                            <th>Email</th>
-                            <th>Event</th>
-                            <th>Date</th>
-                        </tr>
-                        <?php while ($row = mysqli_fetch_assoc($recent_result)): ?>
-                        <tr>
-                            <td><?php echo htmlspecialchars($row['full_name']); ?></td>
-                            <td><?php echo htmlspecialchars($row['email']); ?></td>
-                            <td><?php echo htmlspecialchars($row['event_name']); ?></td>
-                            <td><?php echo date("j M Y", strtotime($row['registered_at'])); ?></td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </table>
-                <?php endif; ?>
             </div>
 
-            <div class="panel">
-                <div class="cal-widget-header">
-                    <h2>Calendar</h2>
-                    <div class="cal-nav">
-                        <a href="Admindashboard.php?cmonth=<?php echo $prev_cal_month; ?>&cyear=<?php echo $prev_cal_year; ?>"><i class="fa-solid fa-chevron-left"></i></a>
-                        <span><?php echo $cal_month_label; ?></span>
-                        <a href="Admindashboard.php?cmonth=<?php echo $next_cal_month; ?>&cyear=<?php echo $next_cal_year; ?>"><i class="fa-solid fa-chevron-right"></i></a>
-                    </div>
-                </div>
+            <table class="cal">
+                <tr>
+                    <th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th>
+                </tr>
 
-                <div class="mini-cal-grid">
-                    <div class="dow">Sun</div><div class="dow">Mon</div><div class="dow">Tue</div><div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div>
+                <?php
+                $day_counter = 1;
+                $total_cells = $first_day_of_week + $days_in_month;
+                $total_rows  = ceil($total_cells / 7);
+                ?>
 
-                    <?php
-                    // Leading days from the previous month
-                    for ($i = $first_weekday - 1; $i >= 0; $i--) {
-                        echo '<div class="day dim">' . ($prev_month_days - $i) . '</div>';
-                    }
-                    // Days of the displayed month - each one links back here with its own date selected
-                    for ($d = 1; $d <= $days_in_month; $d++) {
-                        $is_today = ($d === $today_day);
-                        $is_selected = ($d === $selected_day_num && $cal_month === $selected_month_num && $cal_year === $selected_year_num);
-                        $classes = 'day' . ($is_today ? ' today' : '') . ($is_selected && !$is_today ? ' selected' : '');
-                        $dot = isset($days_with_events[$d]) ? '<span class="dot"></span>' : '';
-                        $day_date = sprintf('%04d-%02d-%02d', $cal_year, $cal_month, $d);
-                        echo '<a class="' . $classes . '" href="Admindashboard.php?cmonth=' . $cal_month . '&cyear=' . $cal_year . '&date=' . $day_date . '">' . $d . $dot . '</a>';
-                    }
-                    // Trailing days from the next month
-                    $total = $first_weekday + $days_in_month;
-                    $remaining = (7 - ($total % 7)) % 7;
-                    for ($i = 1; $i <= $remaining; $i++) {
-                        echo '<div class="day dim">' . $i . '</div>';
-                    }
-                    ?>
-                </div>
+                <?php for ($row = 0; $row < $total_rows; $row++): ?>
+                <tr>
+                    <?php for ($col = 0; $col < 7; $col++): ?>
+                        <?php
+                        $cell_index   = ($row * 7) + $col;
+                        $is_valid_day = $cell_index >= $first_day_of_week && $day_counter <= $days_in_month;
+                        $is_today     = $is_valid_day && ($year == date('Y') && $month == date('n') && $day_counter == date('j'));
+                        ?>
+                        <td class="<?php echo !$is_valid_day ? 'other-month' : ''; ?> <?php echo $is_today ? 'today' : ''; ?>">
+                            <?php if ($is_valid_day): ?>
+                                <div class="day-number"><?php echo $day_counter; ?></div>
 
-                <div class="today-events-title">
-                    <?php echo $is_selected_today ? "Today's Events" : 'Events on ' . date('j M Y', strtotime($selected_date)); ?>
-                </div>
+                                <?php if (isset($events_by_day[$day_counter])): ?>
+                                    <?php foreach ($events_by_day[$day_counter] as $event): ?>
+                                        <a href="Editevent.php?id=<?php echo $event['id']; ?>" class="event-bar" title="<?php echo htmlspecialchars($event['event_name']); ?>">
+                                            <?php echo htmlspecialchars($event['event_name']); ?>
+                                        </a>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
 
-                <?php if (empty($today_events)): ?>
-                    <div class="no-events-today">No result found.</div>
-                <?php else: ?>
-                    <?php foreach ($today_events as $ev): ?>
-                        <a class="today-event-row" href="Editevent.php?id=<?php echo $ev['id']; ?>">
-                            <span class="time-badge"><?php echo date('g:i A', strtotime($ev['event_time'])); ?></span>
-                            <span>
-                                <span class="ev-name"><?php echo htmlspecialchars($ev['event_name']); ?></span><br>
-                                <span class="ev-venue"><?php echo htmlspecialchars($ev['venue']); ?></span>
-                            </span>
-                        </a>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                                <?php $day_counter++; ?>
+                            <?php endif; ?>
+                        </td>
+                    <?php endfor; ?>
+                </tr>
+                <?php endfor; ?>
+            </table>
+        </div>
+
+        <!-- Recent Registrations -->
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Recent Registrations</h2>
+                <a href="Adminregistrations.php">View All</a>
             </div>
 
+            <?php if (mysqli_num_rows($recent_result) === 0): ?>
+                <div class="empty">No registrations yet.</div>
+            <?php else: ?>
+                <table class="recent-table">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Event</th>
+                        <th>Date</th>
+                    </tr>
+                    <?php while ($row = mysqli_fetch_assoc($recent_result)): ?>
+                    <tr>
+                        <td><?php echo htmlspecialchars($row['full_name']); ?></td>
+                        <td><?php echo htmlspecialchars($row['email']); ?></td>
+                        <td><?php echo htmlspecialchars($row['event_name']); ?></td>
+                        <td><?php echo date("j M Y", strtotime($row['registered_at'])); ?></td>
+                    </tr>
+                    <?php endwhile; ?>
+                </table>
+            <?php endif; ?>
         </div>
 
     </div>

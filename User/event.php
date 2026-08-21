@@ -355,6 +355,7 @@ Search
             <p>Event Time: <?php echo date("g:i A", strtotime($event['event_time'])); ?></p>
             <p>Venue: <?php echo htmlspecialchars($event['venue']); ?></p>
             <p>Seats Left: <?php echo max((int) $event['seats_left'], 0); ?></p>
+            <p>Fee: <?php echo ((float) $event['price'] > 0) ? 'Rs. ' . number_format((float) $event['price'], 2) : 'Free'; ?></p>
 
             <div class="buttons">
 
