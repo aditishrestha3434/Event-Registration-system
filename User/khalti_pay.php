@@ -1,7 +1,15 @@
 <?php
+// Step 0: If called via AJAX (for rendering a QR code), respond with JSON instead of redirecting
+$is_ajax = isset($_GET['ajax']) && $_GET['ajax'] === '1';
+
 // Step 1: Start session and check the user is logged in
 session_start();
 if (!isset($_SESSION['user_id'])) {
+    if ($is_ajax) {
+        header('Content-Type: application/json');
+        echo json_encode(["error" => "not_logged_in"]);
+        exit();
+    }
     header("Location: login.php");
     exit();
 }
@@ -25,6 +33,11 @@ $reg = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 mysqli_stmt_close($stmt);
 
 if (!$reg || $reg['payment_status'] !== 'Pending') {
+    if ($is_ajax) {
+        header('Content-Type: application/json');
+        echo json_encode(["error" => "invalid_registration"]);
+        exit();
+    }
     header("Location: myregistration.php");
     exit();
 }
@@ -43,11 +56,13 @@ $customer_phone = (strlen($phone_digits) === 10) ? $phone_digits : "9800000000";
 // Step 6: Build payload with unique purchase_order_id
 $khalti_secret_key = '697dd1e2fa4847a4a2488bc1b802d12f';
 
+$purchase_order_id = "REG-" . $reg['id'] . "-" . time(); // Unique per attempt
+
 $payload = array(
     "return_url" => "http://localhost/projectEventRegistration/User/khalti_return.php",
     "website_url" => "http://localhost/projectEventRegistration/",
     "amount" => $amount_paisa,
-    "purchase_order_id" => "REG-" . $reg['id'] . "-" . time(), // Unique per attempt
+    "purchase_order_id" => $purchase_order_id,
     "purchase_order_name" => $reg['event_name'],
     "customer_info" => array(
         "name" => $customer_name,
@@ -78,6 +93,11 @@ $curl_error = curl_error($curl);
 curl_close($curl);
 
 if ($curl_error || !$response) {
+    if ($is_ajax) {
+        header('Content-Type: application/json');
+        echo json_encode(["error" => "khalti_unreachable"]);
+        exit();
+    }
     $_SESSION['khalti_debug'] = "cURL error: " . $curl_error;
     header("Location: payment.php?reg_id=" . $reg_id . "&error=khalti_unreachable");
     exit();
@@ -99,11 +119,22 @@ if (isset($result['payment_url']) && isset($result['pidx'])) {
         die("Database Error: " . mysqli_error($conn));
     }
 
+    if ($is_ajax) {
+        header('Content-Type: application/json');
+        echo json_encode(["payment_url" => $result['payment_url'], "pidx" => $pidx]);
+        exit();
+    }
+
     header('Location: ' . $result['payment_url']);
     exit();
 }
 
 // Step 8: Handle Khalti errors if request fails
+if ($is_ajax) {
+    header('Content-Type: application/json');
+    echo json_encode(["error" => "khalti_init_failed"]);
+    exit();
+}
 $_SESSION['khalti_debug'] = $response;
 header("Location: payment.php?reg_id=" . $reg_id . "&error=khalti_init_failed");
 exit();

@@ -42,6 +42,7 @@ if ($reg['payment_status'] !== 'Pending') {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Payment | SmartEvents</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <style>
 
@@ -171,6 +172,40 @@ header{
     color:#f59e0b;
 }
 
+.qr-section{
+    margin-top:20px;
+    padding-top:20px;
+    border-top:1px dashed #e2e8f0;
+    text-align:center;
+}
+
+.qr-section h3{
+    font-size:14px;
+    color:#555;
+    margin-bottom:12px;
+    font-weight:600;
+}
+
+#qr-box{
+    display:inline-block;
+    padding:12px;
+    background:white;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+    min-width:150px;
+    min-height:150px;
+}
+
+#qr-status{
+    font-size:12px;
+    color:#94a3b8;
+    margin-top:10px;
+}
+
+#qr-status.error{
+    color:#dc2626;
+}
+
 @media(max-width:768px){
 header{
     padding:16px 20px;
@@ -239,11 +274,45 @@ header{
                 test credentials (test MPIN/OTP from Khalti's docs) to complete payment - no real money is charged.
             </div>
 
+            <div class="qr-section">
+                <h3><i class="fa-solid fa-qrcode"></i> Or scan with the Khalti app</h3>
+                <div id="qr-box"></div>
+                <div id="qr-status">Loading QR code...</div>
+            </div>
+
         </div>
 
     </div>
 
 </div>
+
+<script>
+fetch('khalti_pay.php?reg_id=<?php echo $reg['id']; ?>&ajax=1')
+    .then(function (res) { return res.json(); })
+    .then(function (data) {
+        var statusEl = document.getElementById('qr-status');
+        var boxEl = document.getElementById('qr-box');
+
+        if (data.error || !data.payment_url) {
+            statusEl.textContent = "Couldn't generate a QR code. Use the button above instead.";
+            statusEl.classList.add('error');
+            return;
+        }
+
+        new QRCode(boxEl, {
+            text: data.payment_url,
+            width: 150,
+            height: 150
+        });
+
+        statusEl.textContent = 'Scan this with your phone camera or the Khalti app';
+    })
+    .catch(function () {
+        var statusEl = document.getElementById('qr-status');
+        statusEl.textContent = "Couldn't generate a QR code. Use the button above instead.";
+        statusEl.classList.add('error');
+    });
+</script>
 
 </body>
 </html>
