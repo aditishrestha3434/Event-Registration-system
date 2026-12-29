@@ -71,15 +71,17 @@ $payload = array(
     )
 );
 
+
 $curl = curl_init();
+
 curl_setopt_array($curl, array(
     CURLOPT_URL => 'https://dev.khalti.com/api/v2/epayment/initiate/',
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_ENCODING => '',
     CURLOPT_MAXREDIRS => 10,
     CURLOPT_TIMEOUT => 30,
+    CURLOPT_CONNECTTIMEOUT => 15,
     CURLOPT_FOLLOWLOCATION => true,
-    CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
     CURLOPT_CUSTOMREQUEST => 'POST',
     CURLOPT_POSTFIELDS => json_encode($payload),
     CURLOPT_HTTPHEADER => array(
@@ -89,19 +91,53 @@ curl_setopt_array($curl, array(
 ));
 
 $response = curl_exec($curl);
+
 $curl_error = curl_error($curl);
+$curl_errno = curl_errno($curl);
+$http_code = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+
 curl_close($curl);
 
-if ($curl_error || !$response) {
+// Check connection error
+if ($response === false) {
+
+    $_SESSION['khalti_debug'] =
+        "cURL Error Number: " . $curl_errno .
+        " | Error: " . $curl_error .
+        " | HTTP Code: " . $http_code;
+
     if ($is_ajax) {
         header('Content-Type: application/json');
-        echo json_encode(["error" => "khalti_unreachable"]);
+        echo json_encode([
+            "error" => "khalti_unreachable",
+            "details" => $_SESSION['khalti_debug']
+        ]);
         exit();
     }
-    $_SESSION['khalti_debug'] = "cURL error: " . $curl_error;
+
     header("Location: payment.php?reg_id=" . $reg_id . "&error=khalti_unreachable");
     exit();
 }
+
+$result = json_decode($response, true);
+
+// Check Khalti API response
+if ($http_code !== 200 || !is_array($result)) {
+
+    $_SESSION['khalti_debug'] =
+        "HTTP Code: " . $http_code .
+        " | Khalti Response: " . $response;
+
+    if ($is_ajax) {
+        header('Content-Type: application/json');
+        echo json_encode(["error" => "khalti_init_failed"]);
+        exit();
+    }
+
+    header("Location: payment.php?reg_id=" . $reg_id . "&error=khalti_init_failed");
+    exit();
+}
+
 
 $result = json_decode($response, true);
 

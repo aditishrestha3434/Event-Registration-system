@@ -4,7 +4,7 @@
 $host = "localhost";
 $db_username = "root";
 $db_password = "";
-$database = "eventhub_db";
+$database = "smart events";
 
 // Step 2: Create the connection
 $conn = mysqli_connect($host, $db_username, $db_password, $database);

@@ -25,7 +25,7 @@ $reg = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
 // Step 5: If it doesn't exist or doesn't belong to this user, bounce them away
 if (!$reg) {
-    header("Location: myregistration.php");
+    header("Location:myregistration.php");
     exit();
 }
 
@@ -274,7 +274,7 @@ header{
                 test credentials (test MPIN/OTP from Khalti's docs) to complete payment - no real money is charged.
             </div>
 
-            <div class="qr-section">
+        <!-- <div class="qr-section">
                 <h3><i class="fa-solid fa-qrcode"></i> Or scan with the Khalti app</h3>
                 <div id="qr-box"></div>
                 <div id="qr-status">Loading QR code...</div>
@@ -297,9 +297,9 @@ fetch('khalti_pay.php?reg_id=<?php echo $reg['id']; ?>&ajax=1')
             statusEl.textContent = "Couldn't generate a QR code. Use the button above instead.";
             statusEl.classList.add('error');
             return;
-        }
+        } -->
 
-        new QRCode(boxEl, {
+        <!-- new QRCode(boxEl, {
             text: data.payment_url,
             width: 150,
             height: 150
@@ -312,7 +312,7 @@ fetch('khalti_pay.php?reg_id=<?php echo $reg['id']; ?>&ajax=1')
         statusEl.textContent = "Couldn't generate a QR code. Use the button above instead.";
         statusEl.classList.add('error');
     });
-</script>
+</script> -->
 
 </body>
 </html>

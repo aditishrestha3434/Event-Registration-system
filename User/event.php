@@ -286,7 +286,7 @@ nav a{
 
 <div class="logo">
 <i class="fa-solid fa-calendar-days"></i>
-SmartEvent
+SmartEvents
 </div>
 
 <nav>

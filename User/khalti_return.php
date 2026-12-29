@@ -93,7 +93,7 @@ $reg = mysqli_fetch_assoc($result);
 // =====================================================
 
 if (!$reg) {
-    header("Location: myregistration.php?error=payment_mismatch");
+    header("Location:myregistration.php?error=payment_mismatch");
     exit();
 }
 

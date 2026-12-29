@@ -292,6 +292,14 @@ button:hover{
                         <input
                             type="date"
                             name="event_date"
+                            value="<?php
+                                if (isset($_GET['date'])) {
+                                    $d = DateTime::createFromFormat('Y-m-d', $_GET['date']);
+                                    if ($d && $d->format('Y-m-d') === $_GET['date']) {
+                                        echo htmlspecialchars($_GET['date']);
+                                    }
+                                }
+                            ?>"
                             required
                         >
 

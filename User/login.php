@@ -256,8 +256,7 @@ name="password"
 placeholder="Enter password"
 required>
 
-<i class="fa-solid fa-eye"
-onclick="showPassword()"></i>
+
 
 </div>
 
@@ -267,13 +266,9 @@ onclick="showPassword()"></i>
 
 <label>
 
-<input type="checkbox">
-
-Remember Me
 
 </label>
 
-<a href="#">Forgot Password?</a>
 
 </div>
 
@@ -302,7 +297,8 @@ Register
 </div>
 
 <script>
-
+<script src="https://kit.fontawesome.com/yourcode.js" crossorigin="anonymous"></script>
+<!--Get your code at fontawesome.com-->
 function showPassword(){
 
 var x=document.getElementById("password");

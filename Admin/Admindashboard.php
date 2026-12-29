@@ -307,6 +307,36 @@ table.cal td.other-month{
     background:#fafbfc;
 }
 
+table.cal td{
+    position:relative;
+}
+
+.add-day-btn{
+    position:absolute;
+    top:2px;
+    right:2px;
+    width:14px;
+    height:14px;
+    line-height:14px;
+    text-align:center;
+    border-radius:50%;
+    background:#DBEAFE;
+    color:#1E3A8A;
+    font-size:9px;
+    text-decoration:none;
+    opacity:0;
+    transition:opacity .15s;
+}
+
+table.cal td:hover .add-day-btn{
+    opacity:1;
+}
+
+.add-day-btn:hover{
+    background:#1E3A8A;
+    color:white;
+}
+
 .day-number{
     font-size:11px;
     color:dark blue;
@@ -483,6 +513,11 @@ table.recent-table th{
                         <td class="<?php echo !$is_valid_day ? 'other-month' : ''; ?> <?php echo $is_today ? 'today' : ''; ?>">
                             <?php if ($is_valid_day): ?>
                                 <div class="day-number"><?php echo $day_counter; ?></div>
+
+                                <?php
+                                $cell_date = sprintf('%04d-%02d-%02d', $year, $month, $day_counter);
+                                ?>
+                                <a href="Addevent.php?date=<?php echo $cell_date; ?>" class="add-day-btn" title="Add event on this day"><i class="fa-solid fa-plus"></i></a>
 
                                 <?php if (isset($events_by_day[$day_counter])): ?>
                                     <?php foreach ($events_by_day[$day_counter] as $event): ?>

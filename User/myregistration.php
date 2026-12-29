@@ -251,9 +251,14 @@ SmartEvents
                 </td>
                 <td>
                     <a href="eventdetail.php?id=<?php echo $row['event_id']; ?>" style="margin-right:8px; color:#2563EB; font-weight:600;">View</a>
-                    <?php if (!$is_past && $row['payment_status'] === 'Pending'): ?>
-                        <a href="payment.php?reg_id=<?php echo $row['id']; ?>" style="margin-right:8px; color:#fff; background:#2563EB; padding:8px 14px; border-radius:6px; text-decoration:none; font-weight:600; display:inline-block;">Pay Now</a>
-                    <?php endif; ?>
+                    <?php if (!$is_past && $row['payment_status'] !== 'Completed' && (float)$row['price'] > 0): ?>
+
+    <a href="payment.php?reg_id=<?php echo (int)$row['id']; ?>"
+       style="margin-right:8px; color:#fff; background:#2563EB; padding:8px 14px; border-radius:6px; text-decoration:none; font-weight:600; display:inline-block;">
+       Pay Now
+    </a>
+
+<?php endif; ?>
                     <?php if (!$is_past): ?>
                         <a href="cancelregistration.php?id=<?php echo $row['id']; ?>" onclick="return confirm('Cancel this registration?');">
                             <button class="cancel-btn" type="button">Cancel</button>
